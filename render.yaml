@@ -1,0 +1,48 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> осы репозиторийді таңдаңыз.
+# Жасалады: PostgreSQL + FastAPI бэкенд (web service) + фронтенд (static site).
+databases:
+  - name: ecopulse-db
+    plan: free
+    databaseName: ecopulse
+    user: ecopulse
+
+services:
+  - type: web
+    name: ecopulse-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: ./start.sh
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ecopulse-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true          # Render кездейсоқ ұзын кілт жасайды
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "60"
+      - key: CORS_ORIGINS            # фронтенд URL-і, мысалы https://ecopulse-web.onrender.com
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+
+  - type: web
+    name: ecopulse-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: sh build.sh
+    staticPublishPath: .
+    envVars:
+      - key: API_BASE_URL            # бэкенд URL-і, мысалы https://ecopulse-api.onrender.com
+        sync: false
